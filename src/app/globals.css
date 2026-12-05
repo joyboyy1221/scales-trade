@@ -92,6 +92,33 @@
   --radius-card: 0px;
 }
 
+[data-theme="dark"] {
+  --bg-outer: #0b0e13;
+  --bg-grid: #11161d;
+  --grid-line: rgba(148, 163, 184, 0.11);
+  --stripe-a: #131922;
+  --stripe-b: #19212c;
+  --surface: #161c24;
+  --surface-paper: #1d2530;
+  --surface-muted: #242e3b;
+  --ink: #f1f5f9;
+  --ink-muted: #94a3b8;
+  --border-main: #475569;
+  --shadow-hard: 4px 4px 0 #020617;
+  --shadow-sm: 2px 2px 0 #020617;
+  --accent-primary: #22c55e;
+  --accent-hot: #fb7185;
+  --accent-cyan: #38bdf8;
+  --accent-amber: #fbbf24;
+  --ticker-bg: #020617;
+  --ticker-ink: #e2e8f0;
+  --win-title-a: #1e293b;
+  --win-title-b: #334155;
+  --win-bg: #1e293b;
+  --grass-fill: #22c55e;
+  --radius-card: 0px;
+}
+
 body {
   cursor: url('/cursors/lizard-cursor.png') 4 4, auto;
   background-color: var(--bg-outer);
@@ -198,6 +225,18 @@ textarea {
   color: #e6fff5;
   border-color: #00ffb0;
   box-shadow: inset 1px 1px 0 #3f3b58, 4px 4px 0 #b000ff;
+}
+
+[data-theme="dark"] .win95-window {
+  color: #f1f5f9;
+  border-color: #475569;
+  box-shadow: inset 1px 1px 0 #334155, 4px 4px 0 #020617;
+}
+
+[data-theme="dark"] nav summary {
+  background: #242e3b !important;
+  color: #f1f5f9 !important;
+  border-color: #475569 !important;
 }
 
 [data-theme="crt"] nav summary {

@@ -10,7 +10,7 @@ import {
   ScalepediaGlobe,
 } from './PixelSprites';
 
-type ThemeMode = 'zine' | 'crt' | 'punk';
+type ThemeMode = 'zine' | 'dark' | 'crt' | 'punk';
 
 interface ShoutItem {
   handle: string;
@@ -57,7 +57,7 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
   // Sync theme to <html data-theme="...">
   useEffect(() => {
     const saved = window.localStorage.getItem('scales_theme') as ThemeMode | null;
-    if (saved && ['zine', 'crt', 'punk'].includes(saved)) {
+    if (saved && ['zine', 'dark', 'crt', 'punk'].includes(saved)) {
       document.documentElement.setAttribute('data-theme', saved);
       const t = window.setTimeout(() => setTheme(saved), 0);
       return () => window.clearTimeout(t);
@@ -236,7 +236,7 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => switchTheme(theme === 'zine' ? 'crt' : theme === 'crt' ? 'punk' : 'zine')}
+            onClick={() => switchTheme(theme === 'zine' ? 'dark' : theme === 'dark' ? 'crt' : theme === 'crt' ? 'punk' : 'zine')}
             className="win95-btn px-2 py-1 text-[10px] font-pixel"
           >
             [{theme.toUpperCase()}]
@@ -353,26 +353,27 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
 
           {/* 3-Theme Switcher: [ZINE] [CRT] [PUNK] pastel buttons + FX Toggle */}
           <div className="space-y-1.5 pt-0.5">
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
               {(
                 [
-                  { id: 'zine', bg: '#fff59d' },
-                  { id: 'crt', bg: '#86efac' },
-                  { id: 'punk', bg: '#e9d5ff' },
-                ] as { id: ThemeMode; bg: string }[]
-              ).map(({ id, bg }) => (
+                  { id: 'zine', label: '☀️ ZINE', bg: '#fff59d', fg: '#0b1a10' },
+                  { id: 'dark', label: '🌙 DARK', bg: '#1e293b', fg: '#f8fafc' },
+                  { id: 'crt', label: '📺 CRT', bg: '#86efac', fg: '#0b1a10' },
+                  { id: 'punk', label: '⚡ PUNK', bg: '#e9d5ff', fg: '#0b1a10' },
+                ] as { id: ThemeMode; label: string; bg: string; fg: string }[]
+              ).map(({ id, label, bg, fg }) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => switchTheme(id)}
-                  style={{ backgroundColor: bg }}
-                  className={`py-1 text-[10px] font-pixel text-[#0b1a10] border-2 border-[#0b1a10] cursor-pointer transition-transform ${
+                  style={{ backgroundColor: bg, color: fg }}
+                  className={`py-1 text-[10px] font-pixel border-2 border-[#0b1a10] cursor-pointer transition-transform ${
                     theme === id
                       ? 'shadow-[0_0_0_#0b1a10] translate-x-[1px] translate-y-[1px] underline'
                       : 'shadow-[2px_2px_0_#0b1a10] hover:-translate-y-0.5'
                   }`}
                 >
-                  [{id.toUpperCase()}]
+                  [{label}]
                 </button>
               ))}
             </div>
