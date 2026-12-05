@@ -233,18 +233,29 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
         <Link href="/" className="font-display font-extrabold text-lg tracking-tight">
           🦎 SCALES.TRADE
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => switchTheme(theme === 'zine' ? 'dark' : theme === 'dark' ? 'crt' : theme === 'crt' ? 'punk' : 'zine')}
-            className="win95-btn px-2 py-1 text-[10px] font-pixel"
+            onClick={() => switchTheme('zine')}
+            className={`px-2 py-1 text-[10px] font-pixel border-2 border-[#0b1a10] cursor-pointer ${
+              theme === 'zine' ? 'bg-[#fff59d] text-[#0b1a10] underline' : 'bg-[var(--surface-muted)] text-[var(--ink)]'
+            }`}
           >
-            [{theme.toUpperCase()}]
+            ☀️ LIGHT
+          </button>
+          <button
+            type="button"
+            onClick={() => switchTheme('dark')}
+            className={`px-2 py-1 text-[10px] font-pixel border-2 border-[#0b1a10] cursor-pointer ${
+              theme === 'dark' ? 'bg-[#1e293b] text-[#f8fafc] underline' : 'bg-[var(--surface-muted)] text-[var(--ink)]'
+            }`}
+          >
+            🌙 DARK
           </button>
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="win95-btn px-2.5 py-1 text-[11px] font-pixel"
+            className="win95-btn px-2.5 py-1 text-[10px] font-pixel"
           >
             {mobileMenuOpen ? 'CLOSE ✕' : 'MENU ☰'}
           </button>
@@ -356,7 +367,7 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
             <div className="grid grid-cols-2 gap-1.5">
               {(
                 [
-                  { id: 'zine', label: '☀️ ZINE', bg: '#fff59d', fg: '#0b1a10' },
+                  { id: 'zine', label: '☀️ LIGHT', bg: '#fff59d', fg: '#0b1a10' },
                   { id: 'dark', label: '🌙 DARK', bg: '#1e293b', fg: '#f8fafc' },
                   { id: 'crt', label: '📺 CRT', bg: '#86efac', fg: '#0b1a10' },
                   { id: 'punk', label: '⚡ PUNK', bg: '#e9d5ff', fg: '#0b1a10' },
@@ -394,6 +405,32 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
 
         {/* ==================== CENTER STAGE ==================== */}
         <main className="zine-grid-bg border-2 border-[var(--border-main)] shadow-[var(--shadow-hard)] p-3 sm:p-5 min-w-0">
+          {/* Quick Top Light / Dark Switcher Bar */}
+          <div className="hidden lg:flex items-center justify-end gap-1.5 mb-2">
+            <span className="text-[9px] font-pixel text-[var(--ink-muted)] mr-1">MODE:</span>
+            <button
+              type="button"
+              onClick={() => switchTheme('zine')}
+              className={`px-2 py-0.5 text-[9px] font-pixel border-2 border-[#0b1a10] cursor-pointer transition-transform ${
+                theme === 'zine'
+                  ? 'bg-[#fff59d] text-[#0b1a10] font-bold underline'
+                  : 'bg-[var(--surface)] text-[var(--ink)] hover:-translate-y-0.5'
+              }`}
+            >
+              [☀️ LIGHT]
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTheme('dark')}
+              className={`px-2 py-0.5 text-[9px] font-pixel border-2 border-[#0b1a10] cursor-pointer transition-transform ${
+                theme === 'dark'
+                  ? 'bg-[#1e293b] text-[#f8fafc] font-bold underline'
+                  : 'bg-[var(--surface)] text-[var(--ink)] hover:-translate-y-0.5'
+              }`}
+            >
+              [🌙 DARK]
+            </button>
+          </div>
           {children}
         </main>
 
