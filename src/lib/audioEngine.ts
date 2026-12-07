@@ -1,6 +1,15 @@
 'use client';
 
 let sharedCtx: AudioContext | null = null;
+let sfxEnabled = true;
+
+export function isSfxEnabled(): boolean {
+  return sfxEnabled;
+}
+
+export function setSfxEnabledState(next: boolean): void {
+  sfxEnabled = next;
+}
 
 function getCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -18,6 +27,7 @@ function getCtx(): AudioContext | null {
  * Plays a sharp tactile arcade button press + deadpan "lizard" meme vocalization.
  */
 export function playLizardMemeSound(guardActive = false): void {
+  if (!sfxEnabled) return;
   const ctx = getCtx();
   if (ctx) {
     const now = ctx.currentTime;
@@ -51,6 +61,7 @@ export function playLizardMemeSound(guardActive = false): void {
 }
 
 export function playWarningBeep(): void {
+  if (!sfxEnabled) return;
   const ctx = getCtx();
   if (!ctx) return;
   const now = ctx.currentTime;
@@ -69,6 +80,7 @@ export function playWarningBeep(): void {
 }
 
 export function playGlassShatterSound(): void {
+  if (!sfxEnabled) return;
   const ctx = getCtx();
   if (!ctx) return;
   const now = ctx.currentTime;
@@ -84,6 +96,86 @@ export function playGlassShatterSound(): void {
     gain.connect(ctx.destination);
     osc.start(now + i * 0.025);
     osc.stop(now + i * 0.025 + 0.08);
+  });
+}
+
+/** Crisp Win95 / Game Boy tactile UI button click */
+export function playClickSound(): void {
+  if (!sfxEnabled) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(920, now);
+  osc.frequency.exponentialRampToValueAtTime(420, now + 0.024);
+  gain.gain.setValueAtTime(0.06, now);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.028);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.03);
+}
+
+/** Light 2-note pixel navigation blip for links and tabs */
+export function playNavSound(): void {
+  if (!sfxEnabled) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [540, 780].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now + i * 0.032);
+    gain.gain.setValueAtTime(0.055, now + i * 0.032);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.032 + 0.045);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + i * 0.032);
+    osc.stop(now + i * 0.032 + 0.05);
+  });
+}
+
+/** Crisp two-tone switch sound for theme / guard / FX toggles */
+export function playToggleSound(active = true): void {
+  if (!sfxEnabled) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const seq = active ? [480, 720] : [640, 390];
+  seq.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now + i * 0.035);
+    gain.gain.setValueAtTime(0.06, now + i * 0.035);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.035 + 0.05);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + i * 0.035);
+    osc.stop(now + i * 0.035 + 0.055);
+  });
+}
+
+/** Bright 3-note coin chime for quotes, copies, shouts & repairs */
+export function playSuccessSound(): void {
+  if (!sfxEnabled) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [523.25, 659.25, 783.99].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now + i * 0.048);
+    gain.gain.setValueAtTime(0.065, now + i * 0.048);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.048 + 0.08);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + i * 0.048);
+    osc.stop(now + i * 0.048 + 0.085);
   });
 }
 

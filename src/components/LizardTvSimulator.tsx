@@ -114,6 +114,7 @@ export function LizardTvSimulator() {
               {cracked && (
                 <button
                   type="button"
+                  data-sfx="success"
                   onClick={() => setCracked(false)}
                   className="px-1.5 py-0.5 text-[9px] bg-[#fde047] text-[#0b1a10] border border-[#0b1a10] cursor-pointer"
                   title="Repair cracked CRT glass"
@@ -123,6 +124,7 @@ export function LizardTvSimulator() {
               )}
               <button
                 type="button"
+                data-sfx="toggle"
                 onClick={() => {
                   setGuardOn((g) => {
                     const next = !g;
@@ -147,7 +149,7 @@ export function LizardTvSimulator() {
           </div>
 
           {/* ACTUAL EXTRACTED 16-BIT PIXEL ART 3D BEIGE CRT MONITOR */}
-          <div className="relative group">
+          <div className="relative group" data-sfx="custom">
             <img
               src="/art/crt-lizard-tv.png"
               alt="Lizard pressing red LIZARD button on retro CRT monitor"

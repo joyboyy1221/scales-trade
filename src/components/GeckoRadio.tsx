@@ -150,7 +150,10 @@ export function GeckoRadio() {
   };
 
   return (
-    <div className="bg-[#2a2e42] text-[#e2e8f0] border-2 border-[#0b1a10] p-1.5 shadow-[4px_4px_0_var(--border-main)]">
+    <div
+      data-sfx="custom"
+      className="bg-[#2a2e42] text-[#e2e8f0] border-2 border-[#0b1a10] p-1.5 shadow-[4px_4px_0_var(--border-main)]"
+    >
       {/* Real HTML5 Audio Stream (Solana Audius Music API) */}
       <audio
         ref={audioRef}

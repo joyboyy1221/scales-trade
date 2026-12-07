@@ -4,6 +4,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
+import {
+  playClickSound,
+  playNavSound,
+  playSuccessSound,
+  playToggleSound,
+  setSfxEnabledState,
+} from '@/lib/audioEngine';
 import { GeckoRadio } from './GeckoRadio';
 import {
   PixelGeckoAvatar,
@@ -48,21 +55,43 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
   const [shoutDraft, setShoutDraft] = useState('');
   const [badgeCopied, setBadgeCopied] = useState(false);
   const [fxEnabled, setFxEnabled] = useState(true);
+  const [sfxEnabled, setSfxEnabled] = useState(true);
   const [ripples, setRipples] = useState<{ x: number; y: number; id: number }[]>([]);
   const [crumbs, setCrumbs] = useState<{ x: number; y: number; icon: string; id: number }[]>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const fxIdRef = useRef(0);
   const lastCrumbRef = useRef({ t: 0, x: -999, y: -999, idx: 0 });
 
-  // Sync theme to <html data-theme="...">
+  // Sync theme + SFX mute preference to DOM & audioEngine
   useEffect(() => {
     const saved = window.localStorage.getItem('scales_theme') as ThemeMode | null;
+    const savedSfx = window.localStorage.getItem('scales_sfx');
     if (saved && ['zine', 'dark', 'crt', 'punk'].includes(saved)) {
       document.documentElement.setAttribute('data-theme', saved);
-      const t = window.setTimeout(() => setTheme(saved), 0);
-      return () => window.clearTimeout(t);
     }
+    if (savedSfx === 'off') {
+      setSfxEnabledState(false);
+    }
+    const t = window.setTimeout(() => {
+      if (saved && ['zine', 'dark', 'crt', 'punk'].includes(saved)) {
+        setTheme(saved);
+      }
+      if (savedSfx === 'off') {
+        setSfxEnabled(false);
+      }
+    }, 0);
+    return () => window.clearTimeout(t);
   }, []);
+
+  const toggleSfx = () => {
+    setSfxEnabled((prev) => {
+      const next = !prev;
+      setSfxEnabledState(next);
+      window.localStorage.setItem('scales_sfx', next ? 'on' : 'off');
+      if (next) playToggleSound(true);
+      return next;
+    });
+  };
 
   const switchTheme = (next: ThemeMode) => {
     setTheme(next);
@@ -102,8 +131,23 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
     const crumbIcons = ['🦎', '🧾', '🪙', '🛡️', '★'];
 
     const handlePointerDown = (e: PointerEvent) => {
-      if (!fxEnabled) return;
       const target = e.target as HTMLElement | null;
+
+      // Global tactile UI SFX dispatcher across every interactive action
+      if (target && !target.closest('[data-sfx="custom"]')) {
+        const actionEl = target.closest(
+          'button, a[href], summary, [role="button"], tr.cursor-pointer'
+        ) as HTMLElement | null;
+        if (actionEl) {
+          const mode = actionEl.getAttribute('data-sfx');
+          if (mode === 'success') playSuccessSound();
+          else if (mode === 'toggle') playToggleSound(true);
+          else if (actionEl.tagName === 'A' || actionEl.tagName === 'SUMMARY') playNavSound();
+          else playClickSound();
+        }
+      }
+
+      if (!fxEnabled) return;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT', 'CANVAS'].includes(target.tagName)) return;
       const id = ++fxIdRef.current;
       setRipples((prev) => [...prev.slice(-3), { x: e.clientX, y: e.clientY, id }]);
@@ -362,7 +406,7 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          {/* 3-Theme Switcher: [ZINE] [CRT] [PUNK] pastel buttons + FX Toggle */}
+          {/* 4-Theme Switcher: [ZINE] [DARK] [CRT] [PUNK] + FX Toggle */}
           <div className="space-y-1.5 pt-0.5">
             <div className="grid grid-cols-2 gap-1.5">
               {(
@@ -376,6 +420,7 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
                 <button
                   key={id}
                   type="button"
+                  data-sfx="toggle"
                   onClick={() => switchTheme(id)}
                   style={{ backgroundColor: bg, color: fg }}
                   className={`py-1 text-[10px] font-pixel border-2 border-[#0b1a10] cursor-pointer transition-transform ${
@@ -388,18 +433,34 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => setFxEnabled((f) => !f)}
-              className={`w-full py-0.5 text-[9px] font-pixel border border-[var(--border-main)] cursor-pointer ${
-                fxEnabled
-                  ? 'bg-[#0b1a10] text-[#b4f900]'
-                  : 'bg-[var(--surface-muted)] text-[var(--ink-muted)]'
-              }`}
-              title="Toggle Pond Ripple, CRT Flashlight & Sticker Trail effects"
-            >
-              {fxEnabled ? '✨ ZINE FX: ON' : '○ ZINE FX: OFF'}
-            </button>
+            <div className="grid grid-cols-2 gap-1">
+              <button
+                type="button"
+                data-sfx="toggle"
+                onClick={() => setFxEnabled((f) => !f)}
+                className={`py-0.5 text-[9px] font-pixel border border-[var(--border-main)] cursor-pointer ${
+                  fxEnabled
+                    ? 'bg-[#0b1a10] text-[#b4f900]'
+                    : 'bg-[var(--surface-muted)] text-[var(--ink-muted)]'
+                }`}
+                title="Toggle Pond Ripple, CRT Flashlight & Sticker Trail effects"
+              >
+                {fxEnabled ? '✨ FX: ON' : '○ FX: OFF'}
+              </button>
+              <button
+                type="button"
+                data-sfx="custom"
+                onClick={toggleSfx}
+                className={`py-0.5 text-[9px] font-pixel border border-[var(--border-main)] cursor-pointer ${
+                  sfxEnabled
+                    ? 'bg-[#0b1a10] text-[#3DDC97]'
+                    : 'bg-[var(--surface-muted)] text-[var(--ink-muted)]'
+                }`}
+                title="Toggle tactile UI action sound effects"
+              >
+                {sfxEnabled ? '🔊 SFX: ON' : '🔇 SFX: OFF'}
+              </button>
+            </div>
           </div>
         </aside>
 
@@ -410,6 +471,7 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
             <span className="text-[9px] font-pixel text-[var(--ink-muted)] mr-1">MODE:</span>
             <button
               type="button"
+              data-sfx="toggle"
               onClick={() => switchTheme('zine')}
               className={`px-2 py-0.5 text-[9px] font-pixel border-2 border-[#0b1a10] cursor-pointer transition-transform ${
                 theme === 'zine'
@@ -421,6 +483,7 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
             </button>
             <button
               type="button"
+              data-sfx="toggle"
               onClick={() => switchTheme('dark')}
               className={`px-2 py-0.5 text-[9px] font-pixel border-2 border-[#0b1a10] cursor-pointer transition-transform ${
                 theme === 'dark'
@@ -469,7 +532,11 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
                 aria-label="Shoutbox message"
                 className="flex-1 min-w-0 px-1.5 py-0.5 text-[11px] bg-[#121614] text-[#e8ffe8] placeholder:text-[#64748b] border border-[#0B1A10]"
               />
-              <button type="submit" className="win95-btn px-2 py-0.5 text-[10px] font-pixel cursor-pointer">
+              <button
+                type="submit"
+                data-sfx="success"
+                className="win95-btn px-2 py-0.5 text-[10px] font-pixel cursor-pointer"
+              >
                 ➤
               </button>
             </form>
@@ -523,6 +590,7 @@ export function ZineShell({ children }: { children: React.ReactNode }) {
             </div>
             <button
               type="button"
+              data-sfx="success"
               onClick={copyBadgeHtml}
               className="w-full win95-btn py-1 text-[9px] font-pixel cursor-pointer"
             >
