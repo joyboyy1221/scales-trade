@@ -137,15 +137,15 @@ export const SAMPLE_WALLETS: SampleWalletPreset[] = [
   },
   {
     label: 'DEGEN #2',
-    tag: 'Meme High-Freq',
-    address: 'GLiCiNEnku3pQsmkVkRvnDLbfUN9BWbsrPDWLdPaADng',
-    blurb: 'Active BONK & memecoin swaps exposing tight-window slippage & edge',
+    tag: 'PumpSwap Bleed',
+    address: '59XedhGPRFU3MG4dCJXLpmxnBHXGF1Lkkyhy9txRgy9T',
+    blurb: 'Active PumpSwap memecoin swaps showing real high-slippage bleed',
   },
   {
     label: 'RWA TRADER',
-    tag: 'xStocks NVDAx Arb',
-    address: 'Jd97uyw9wb6PxV2jawAjS7aU6XUMHbcfn4En8xRP7Mg',
-    blurb: 'Live tokenized equity trader routing NVDAx & USDC on Solana DEXes',
+    tag: 'xStocks COINx/METAx',
+    address: '98uR1cjGadNkAKUAWXiuvfRr1zJmqctwn35yKR7KzXVL',
+    blurb: 'Live tokenized equity trader routing COINx & METAx on Solana DEXes',
   },
 ];
 

@@ -8,6 +8,7 @@ import {
 } from '@/lib/executionMath';
 import { getSampleAudit } from '@/lib/sampleData';
 import {
+  ALL_PRESET_TOKENS,
   isValidSolanaAddress,
   RWA_STOCK_TOKENS,
   SAMPLE_WALLETS,
@@ -66,6 +67,12 @@ interface CgTokenInfoResponse {
 
 const rwaMints = new Set(RWA_STOCK_TOKENS.map((t) => t.mint.toLowerCase()));
 
+function cleanSymbol(sym?: string | null): string | undefined {
+  const s = (sym || '').trim();
+  if (!s || s.toUpperCase() === 'N/A' || s.toUpperCase() === 'UNKNOWN') return undefined;
+  return s;
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const address = (searchParams.get('address') || SAMPLE_WALLETS[0].address).trim();
@@ -92,8 +99,12 @@ export async function GET(request: Request) {
       sourceMode = 'coingecko-analyst';
 
       const symbolMap = new Map<string, string>();
+      for (const tok of ALL_PRESET_TOKENS) {
+        symbolMap.set(tok.mint.toLowerCase(), tok.symbol);
+      }
       for (const ts of pnlRes.data?.data?.attributes?.token_stats || []) {
-        if (ts.address && ts.symbol) symbolMap.set(ts.address.toLowerCase(), ts.symbol);
+        const cleaned = cleanSymbol(ts.symbol);
+        if (ts.address && cleaned) symbolMap.set(ts.address.toLowerCase(), cleaned);
       }
 
       // Fetch 1-minute candles per unique trade pool/time window (max 8 concurrent)
@@ -125,11 +136,11 @@ export async function GET(request: Request) {
 
         const fromSym =
           symbolMap.get(fromLower) ||
-          (fromLower === baseLower ? baseSym : quoteSym) ||
+          (fromLower === baseLower ? cleanSymbol(baseSym) : cleanSymbol(quoteSym)) ||
           a.from_token_address.slice(0, 4);
         const toSym =
           symbolMap.get(toLower) ||
-          (toLower === baseLower ? baseSym : quoteSym) ||
+          (toLower === baseLower ? cleanSymbol(baseSym) : cleanSymbol(quoteSym)) ||
           a.to_token_address.slice(0, 4);
 
         const raw: RawWalletTrade = {
@@ -178,7 +189,7 @@ export async function GET(request: Request) {
         realizedPnlUsd: parseFloat(pnlRes.data?.data?.attributes?.total_realized_pnl_usd || '0'),
         unrealizedPnlUsd: parseFloat(pnlRes.data?.data?.attributes?.total_unrealized_pnl_usd || '0'),
         topTokenSafety: {
-          symbol: infoAttrs?.symbol || analyzed[0]?.toTokenSymbol || 'TOKEN',
+          symbol: cleanSymbol(infoAttrs?.symbol) || analyzed[0]?.toTokenSymbol || 'TOKEN',
           mint: primaryTokenMint,
           gtScore: Math.round(infoAttrs?.gt_score ?? 75),
           mintAuthority: infoAttrs?.mint_authority || 'no',
