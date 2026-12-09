@@ -44,8 +44,13 @@ interface TokenInfoResponse {
   };
 }
 
-interface RwaDetailResponse {
-  market_data?: { current_price?: { usd?: number } };
+type RwaMarketsResponse = Array<{
+  id?: string;
+  tokenized_market_data?: { current_price?: number };
+}>;
+
+interface SimpleSolPriceResponse {
+  solana?: { usd?: number };
 }
 
 export async function GET(request: Request) {
@@ -59,7 +64,7 @@ export async function GET(request: Request) {
 
   const preset = ALL_PRESET_TOKENS.find((t) => t.mint === mint);
 
-  const [tokenRes, infoRes] = await Promise.all([
+  const [tokenRes, infoRes, solRes] = await Promise.all([
     cgFetch<TokenWithPoolsResponse>(
       `/onchain/networks/solana/tokens/${mint}?include=top_pools`,
       {
@@ -71,7 +76,15 @@ export async function GET(request: Request) {
       ttlSeconds: 60,
       allowPublicFallbackPath: `/networks/solana/tokens/${mint}/info`,
     }),
+    cgFetch<SimpleSolPriceResponse>('/simple/price?ids=solana&vs_currencies=usd', {
+      ttlSeconds: 120,
+    }),
   ]);
+
+  const solPriceUsd =
+    solRes.data?.solana?.usd && solRes.data.solana.usd > 0
+      ? Number(solRes.data.solana.usd.toFixed(2))
+      : 61;
 
   let sourceMode: DataSourceMode = tokenRes.mode;
   const tokenAttrs = tokenRes.data?.data?.attributes;
@@ -102,22 +115,31 @@ export async function GET(request: Request) {
     topPool?.attributes?.reserve_in_usd || tokenAttrs?.total_reserve_in_usd || '0',
   );
 
-  // RWA Stock reference comparison (Global Reference Price vs Solana DEX Price)
+  // RWA Stock reference comparison (Live CoinGecko RWA Index vs Solana DEX Price)
   let rwaReferenceUsd: number | null = null;
   let rwaPremiumPct: number | null = null;
   if (preset?.kind === 'rwa_stock' && preset.coingeckoRwaId) {
-    const rwaRes = await cgFetch<RwaDetailResponse>(`/rwas/${preset.coingeckoRwaId}`, {
-      ttlSeconds: 60,
-    });
-    if (rwaRes.data?.market_data?.current_price?.usd) {
-      rwaReferenceUsd = rwaRes.data.market_data.current_price.usd;
+    const rwaRes = await cgFetch<RwaMarketsResponse>(
+      `/rwas/markets?vs_currency=usd&ids=${encodeURIComponent(preset.coingeckoRwaId)}`,
+      { ttlSeconds: 60 },
+    );
+    const liveRefPrice = Array.isArray(rwaRes.data)
+      ? rwaRes.data[0]?.tokenized_market_data?.current_price
+      : undefined;
+    if (liveRefPrice && liveRefPrice > 0) {
+      rwaReferenceUsd = liveRefPrice;
     } else {
       const sampleStock = SAMPLE_RWA_STOCKS.find((s) => s.baseAddress === mint);
       if (sampleStock) {
         rwaReferenceUsd = sampleStock.referencePriceUsd ?? null;
-        if (onchainPriceUsd <= 0) onchainPriceUsd = sampleStock.priceUsd;
-        if (poolLiquidityUsd <= 0) poolLiquidityUsd = sampleStock.liquidityUsd;
-        sourceMode = 'snapshot-demo';
+        if (onchainPriceUsd <= 0) {
+          onchainPriceUsd = sampleStock.priceUsd;
+          sourceMode = 'snapshot-demo';
+        }
+        if (poolLiquidityUsd <= 0) {
+          poolLiquidityUsd = sampleStock.liquidityUsd;
+          sourceMode = 'snapshot-demo';
+        }
       }
     }
     if (rwaReferenceUsd && onchainPriceUsd > 0) {
@@ -150,6 +172,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     sourceMode,
+    solPriceUsd,
     token: {
       mint,
       symbol: tokenAttrs?.symbol || preset?.symbol || mint.slice(0, 5),

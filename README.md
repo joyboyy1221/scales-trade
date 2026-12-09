@@ -1,7 +1,8 @@
 # SCALES (`SCALES.TRADE`) — Solana Execution X-Ray, RWA Parity Tracker & Guarded Swap
 
 > **Long Tail: CoinGecko API Hackathon on Solana (Trading & Financial Markets Track)**
-> Handcrafted Indie-Web Zine UI (`[ZINE]` · `[CRT]` · `[PUNK]`) exposing hidden slippage on Solana DEX crypto swaps and 24/7 tokenized US stocks (RWAs).
+> Live: https://scales-trade.vercel.app/
+> Handcrafted Indie-Web Zine UI (`[LIGHT]` · `[DARK]` · `[CRT]` · `[PUNK]`) exposing hidden slippage on Solana DEX crypto swaps and 24/7 tokenized US stocks (RWAs).
 
 ---
 
@@ -67,7 +68,7 @@ All CoinGecko & GeckoTerminal calls run through a server-side proxy (`src/lib/co
 | Wallet Audit (`/api/cg/audit`) | `/onchain/networks/solana/wallets/{address}/trades`, `/onchain/wallets/{address}/pnl` | Fetch wallet DEX swaps and realized/unrealized PnL |
 | 1m Candle Fill Autopsy (`/api/cg/audit`) | `/onchain/networks/solana/pools/{pool}/ohlcv/minute` | Align fill price vs `meta.base` 1-minute market mid |
 | SPL Token Safety (`/api/cg/audit`, `/api/cg/guard`) | `/onchain/networks/solana/tokens/{address}/info`, `/top_holders` | Extract `gt_score`, `mint_authority`, `freeze_authority`, and `top_10` holder % |
-| RWA Stock Premium Oracle (`/api/cg/guard`, `/api/cg/dexes`) | `/rwas/{id}`, `/simple/price` | Compare 24/7 Solana RWA pool prices (`NVDAx`, `TSLAx`, `AAPLx`, `SPYx`, `COINx`) vs global equity reference prices |
+| RWA Stock Premium Oracle (`/api/cg/guard`, `/api/cg/dexes`) | `/rwas/markets`, `/simple/price` | Compare 24/7 Solana RWA pool prices (`NVDAx`, `TSLAx`, `AAPLx`, `SPYx`, `COINx`) vs live global RWA index reference prices |
 | DEX & Pool Screener (`/api/cg/dexes`) | `/onchain/pools/megafilter`, `/onchain/networks/solana/trending_pools` | Grade Solana DEX venues and filter deep crypto + RWA pools |
 
 *Disclaimer: Execution grades (`A`–`D`), slippage bps recommendations, and pre-trade safety verdicts (`SAFE_TO_SWAP`, `CAUTION`, `APE_TRAP`) are computed by SCALES using CoinGecko and GeckoTerminal market data.*

@@ -113,7 +113,7 @@ export const RWA_STOCK_TOKENS: TokenOption[] = [
     mint: 'Xs7ZdzSHLU9ftNJsii5fCeJhoRWSC32SQGzGQtePxNu',
     decimals: 8,
     kind: 'rwa_stock',
-    coingeckoRwaId: 'coinbase-global',
+    coingeckoRwaId: 'coinbase',
     issuer: 'Backed (xStocks)',
     tickerHint: 'COIN',
   },
@@ -131,21 +131,21 @@ export interface SampleWalletPreset {
 export const SAMPLE_WALLETS: SampleWalletPreset[] = [
   {
     label: 'WHALE #1',
-    tag: 'High-Vol Meme + RWA',
-    address: '7xKXtq2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU',
-    blurb: 'Active multi-DEX Solana trader across Meteora, Raydium & PumpSwap',
+    tag: 'Active SOL / Multi-DEX',
+    address: 'Jn9fkJcmAja8Sas3osYYTSR7ciwxDQYytJ3MYoYsRwx',
+    blurb: 'Live Solana multi-DEX trader across Orca, Raydium & Meteora pools',
   },
   {
     label: 'DEGEN #2',
-    tag: 'PumpSwap Victim',
-    address: 'GThUX1Atko4tqhN2NaiTazWSeFWMuiUvfFnyJyUghAMJ',
-    blurb: 'Frequent micro-cap buyer hitting high slippage on thin pools',
+    tag: 'Meme High-Freq',
+    address: 'GLiCiNEnku3pQsmkVkRvnDLbfUN9BWbsrPDWLdPaADng',
+    blurb: 'Active BONK & memecoin swaps exposing tight-window slippage & edge',
   },
   {
     label: 'RWA TRADER',
-    tag: 'xStocks Arb',
-    address: '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1',
-    blurb: 'Tracks SOL/USDC + tokenized equity routes on Solana DEXes',
+    tag: 'xStocks NVDAx Arb',
+    address: 'Jd97uyw9wb6PxV2jawAjS7aU6XUMHbcfn4En8xRP7Mg',
+    blurb: 'Live tokenized equity trader routing NVDAx & USDC on Solana DEXes',
   },
 ];
 

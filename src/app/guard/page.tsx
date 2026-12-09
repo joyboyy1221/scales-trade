@@ -18,6 +18,7 @@ import {
 
 interface GuardApiPayload {
   sourceMode: 'coingecko-analyst' | 'geckoterminal-public' | 'snapshot-demo';
+  solPriceUsd?: number;
   token: {
     mint: string;
     symbol: string;
@@ -59,6 +60,7 @@ function GuardView({
   const [selectedMint, setSelectedMint] = useState(initialMint);
   const [customMint, setCustomMint] = useState(initialMint);
   const [solAmount, setSolAmount] = useState(1.5);
+  const [solPriceUsd, setSolPriceUsd] = useState(61);
   const [guardOn, setGuardOn] = useState(true);
 
   const [guardData, setGuardData] = useState<GuardApiPayload | null>(null);
@@ -74,7 +76,10 @@ function GuardView({
   const [txSig, setTxSig] = useState<string>('');
   const [blinkCopied, setBlinkCopied] = useState(false);
 
-  const usdSize = useMemo(() => Math.max(10, Math.round(solAmount * 172)), [solAmount]);
+  const usdSize = useMemo(
+    () => Math.max(10, Math.round(solAmount * solPriceUsd)),
+    [solAmount, solPriceUsd]
+  );
 
   useEffect(() => {
     if (!isValidSolanaAddress(selectedMint)) return;
@@ -91,6 +96,10 @@ function GuardView({
       .then((json) => {
         if (!active) return;
         setGuardData(json);
+        if (json.solPriceUsd && json.solPriceUsd > 0) {
+          const nextSol = json.solPriceUsd;
+          setSolPriceUsd((prev) => (Math.abs(nextSol - prev) >= 0.5 ? nextSol : prev));
+        }
         setQuoteInfo(null);
         setTxStatus('');
         if (json.guard.verdict === 'APE_TRAP') {

@@ -102,7 +102,37 @@ export async function GET() {
     });
   }
 
-  // 2. Solana RWA Tokenized Stocks (live Solana pool prices via tokens endpoint + RWA ref where available)
+  // 2. Solana RWA Tokenized Stocks (live Solana pool prices + live CoinGecko /rwas/markets parity ref)
+  const rwaIds = RWA_STOCK_TOKENS.map((s) => s.coingeckoRwaId).filter(Boolean).join(',');
+  const rwaMarketRes = rwaIds
+    ? await cgFetch<
+        Array<{
+          id?: string;
+          tokenized_market_data?: {
+            current_price?: number;
+            price_change_percentage_24h?: number;
+          };
+        }>
+      >(`/rwas/markets?vs_currency=usd&ids=${encodeURIComponent(rwaIds)}`, {
+        ttlSeconds: 90,
+      })
+    : { data: null, mode: 'snapshot-demo' as DataSourceMode };
+
+  const rwaMarketMap = new Map<
+    string,
+    { currentPrice?: number; change24hPct?: number }
+  >();
+  if (Array.isArray(rwaMarketRes.data)) {
+    for (const item of rwaMarketRes.data) {
+      if (item.id && item.tokenized_market_data) {
+        rwaMarketMap.set(item.id, {
+          currentPrice: item.tokenized_market_data.current_price,
+          change24hPct: item.tokenized_market_data.price_change_percentage_24h,
+        });
+      }
+    }
+  }
+
   const rwaPools: ScreenedPoolItem[] = await Promise.all(
     RWA_STOCK_TOKENS.map(async (stock, idx) => {
       const sample = SAMPLE_RWA_STOCKS[idx];
@@ -116,9 +146,13 @@ export async function GET() {
       const livePrice = parseFloat(tokRes.data?.data?.attributes?.price_usd || '0');
       const liveLiq = parseFloat(tokRes.data?.data?.attributes?.total_reserve_in_usd || '0');
       const liveVol = parseFloat(tokRes.data?.data?.attributes?.volume_usd?.h24 || '0');
+      const marketMeta = stock.coingeckoRwaId ? rwaMarketMap.get(stock.coingeckoRwaId) : undefined;
 
       const priceUsd = livePrice > 0 ? livePrice : sample.priceUsd;
-      const referencePriceUsd = sample.referencePriceUsd ?? priceUsd;
+      const referencePriceUsd =
+        marketMeta?.currentPrice && marketMeta.currentPrice > 0
+          ? marketMeta.currentPrice
+          : sample.referencePriceUsd ?? priceUsd;
       const premiumPct =
         referencePriceUsd > 0
           ? Number((((priceUsd - referencePriceUsd) / referencePriceUsd) * 100).toFixed(2))
@@ -129,6 +163,10 @@ export async function GET() {
         priceUsd,
         liquidityUsd: liveLiq > 0 ? liveLiq : sample.liquidityUsd,
         volume24hUsd: liveVol > 0 ? liveVol : sample.volume24hUsd,
+        priceChange24hPct:
+          typeof marketMeta?.change24hPct === 'number'
+            ? Number(marketMeta.change24hPct.toFixed(2))
+            : sample.priceChange24hPct,
         referencePriceUsd,
         premiumPct,
       };
