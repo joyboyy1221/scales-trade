@@ -188,6 +188,65 @@ export async function GET(request: Request) {
         },
       });
     }
+
+    // Live Analyst API key IS configured, and this wallet simply has 0 recent indexed DEX swaps:
+    // return honest zero-swap telemetry instead of fake BONK/PENGU demo data.
+    let mainnetTxCount: number | null = null;
+    try {
+      const rpcUrl = process.env.NEXT_PUBLIC_SOLANA_RPC || 'https://api.mainnet-beta.solana.com';
+      const rpcRes = await fetch(rpcUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'getSignaturesForAddress',
+          params: [address, { limit: 5 }],
+        }),
+        signal: AbortSignal.timeout(3000),
+      });
+      if (rpcRes.ok) {
+        const rpcJson = (await rpcRes.json()) as { result?: unknown[] };
+        if (Array.isArray(rpcJson.result)) {
+          mainnetTxCount = rpcJson.result.length;
+        }
+      }
+    } catch {
+      mainnetTxCount = null;
+    }
+
+    const emptyReason = mainnetTxCount === 0 ? 'EMPTY_WALLET' : 'NO_RECENT_DEX_SWAPS';
+    const realPnl = parseFloat(pnlRes.data?.data?.attributes?.total_realized_pnl_usd || '0');
+    const unrealizedPnl = parseFloat(pnlRes.data?.data?.attributes?.total_unrealized_pnl_usd || '0');
+
+    return NextResponse.json({
+      sourceMode: tradesRes.mode === 'snapshot-demo' ? 'coingecko-analyst' : tradesRes.mode,
+      emptyReason,
+      mainnetTxCount,
+      summary: {
+        walletAddress: address,
+        swapsAnalyzed: 0,
+        totalVolumeUsd: 0,
+        netSlippageUsd: 0,
+        hiddenBleedUsd: 0,
+        savedUsd: 0,
+        bleedSolApprox: 0,
+        avgEdgeBps: 0,
+        anomalyHits: 0,
+        executionGrade: 'A',
+        percentileNote:
+          emptyReason === 'EMPTY_WALLET'
+            ? '0 transactions detected on Solana Mainnet for this address'
+            : '0 recent DEX swaps indexed by CoinGecko for this wallet',
+        worstDex: 'None',
+        bestDex: 'None',
+        dexScorecard: [],
+        swaps: [],
+      },
+      realizedPnlUsd: realPnl,
+      unrealizedPnlUsd: unrealizedPnl,
+      topTokenSafety: null,
+    });
   }
 
   // Fallback: Snapshot + live public GeckoTerminal token safety enrichment

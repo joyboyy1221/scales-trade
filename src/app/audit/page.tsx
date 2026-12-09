@@ -14,6 +14,8 @@ import {
 
 interface AuditPayload {
   sourceMode: 'coingecko-analyst' | 'geckoterminal-public' | 'snapshot-demo';
+  emptyReason?: 'EMPTY_WALLET' | 'NO_RECENT_DEX_SWAPS';
+  mainnetTxCount?: number | null;
   summary: WalletAuditSummary;
   realizedPnlUsd: number;
   unrealizedPnlUsd: number;
@@ -25,7 +27,7 @@ interface AuditPayload {
     freezeAuthority: string;
     top10Pct: number;
     holdersCount: number;
-  };
+  } | null;
 }
 
 function verdictStyle(v: AnalyzedSwap['verdict']) {
@@ -190,6 +192,44 @@ function AuditView({ targetAddr }: { targetAddr: string }) {
         <div className="zine-box p-8 text-center font-pixel text-xs text-[var(--ink)]">
           FETCHING WALLET TRADES &amp; MATCHING 1-MINUTE COINGECKO CANDLES...
         </div>
+      ) : data && data.summary.swaps.length === 0 ? (
+        <section className="zine-box p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[var(--border-main)] pb-3">
+            <div>
+              <div className="font-pixel text-xs text-[var(--accent-amber)]">
+                {data.emptyReason === 'EMPTY_WALLET'
+                  ? '0 SOLANA MAINNET TRANSACTIONS FOUND'
+                  : '0 RECENT COINGECKO DEX SWAPS INDEXED'}
+              </div>
+              <div className="text-xs font-mono text-[var(--ink-muted)] mt-1">
+                ADDR: {data.summary.walletAddress}
+              </div>
+            </div>
+            <span className="stamp-badge text-xs text-[#00a854]">LIVE CHECK · 0 SWAPS</span>
+          </div>
+
+          <p className="text-xs font-mono leading-relaxed text-[var(--ink)]">
+            {data.emptyReason === 'EMPTY_WALLET'
+              ? 'Solana Mainnet RPC & CoinGecko found 0 transactions for this address (new/unused wallet, devnet wallet, or address typo). No fake sample receipt is shown.'
+              : 'CoinGecko Analyst API returned 0 recent Solana DEX swaps for this wallet (recent activity may be simple SOL transfers, staking, or older than the live index window).'}
+          </p>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-[10px] font-pixel text-[var(--ink-muted)]">
+              TRY LIVE ACTIVE WALLETS:
+            </span>
+            {SAMPLE_WALLETS.map((w) => (
+              <button
+                key={w.label}
+                type="button"
+                onClick={() => router.push(`/audit?address=${encodeURIComponent(w.address)}`)}
+                className="px-2.5 py-1 text-[10px] font-pixel bg-[var(--accent-primary)] text-[#0b1a10] border-2 border-[var(--border-main)] shadow-[2px_2px_0_var(--border-main)] cursor-pointer"
+              >
+                {w.tag} · {w.label} →
+              </button>
+            ))}
+          </div>
+        </section>
       ) : data ? (
         <>
           {/* TOP GRID: SERRATED RECEIPT + WIN95 TOKEN SAFETY */}
@@ -269,6 +309,7 @@ function AuditView({ targetAddr }: { targetAddr: string }) {
             </div>
 
             {/* Win95 TOKEN_SAFETY.EXE */}
+            {data.topTokenSafety && (
             <div className="win95-window p-2">
               <div className="win95-titlebar px-2.5 py-1 flex items-center justify-between text-[10px] font-pixel mb-2">
                 <span>TOKEN_SAFETY.EXE — {data.topTokenSafety.symbol}</span>
@@ -307,6 +348,7 @@ function AuditView({ targetAddr }: { targetAddr: string }) {
                     <span>MINT AUTHORITY:</span>
                     <span
                       className={
+                        data.topTokenSafety.mintAuthority === 'no' ||
                         data.topTokenSafety.mintAuthority === 'revoked'
                           ? 'font-bold text-[#00a854]'
                           : 'font-bold text-[#e61e3a]'
@@ -319,6 +361,7 @@ function AuditView({ targetAddr }: { targetAddr: string }) {
                     <span>FREEZE AUTHORITY:</span>
                     <span
                       className={
+                        data.topTokenSafety.freezeAuthority === 'no' ||
                         data.topTokenSafety.freezeAuthority === 'revoked'
                           ? 'font-bold text-[#00a854]'
                           : 'font-bold text-[#e61e3a]'
@@ -358,6 +401,7 @@ function AuditView({ targetAddr }: { targetAddr: string }) {
                 </div>
               </div>
             </div>
+            )}
           </section>
 
           {/* 1-MINUTE CANDLE AUTOPSY CHART */}
